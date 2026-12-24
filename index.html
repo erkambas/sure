@@ -16,7 +16,7 @@
   .sure-head { display: flex; align-items: center; justify-content: space-between; padding: 14px; cursor: pointer; gap: 8px; flex-wrap: wrap; }
   .sure-head b { font-size: 16px; }
   .sure-head small { color: #777; }
-  .acts { display: flex; gap: 6px; }
+  .acts { display: flex; gap: 6px; flex-wrap: wrap; }
   .acts button { padding: 8px 10px; }
   .ayetler { display: none; padding: 4px 14px 14px; border-top: 1px solid #eee; }
   .sure.open .ayetler { display: block; }
@@ -42,7 +42,6 @@
       <option value="10">10 kez</option>
     </select>
   </label>
-  <label><input type="checkbox" id="otoSonraki" checked> Sonraki sureye geç</label>
 </div>
 <div class="durum" id="durum"></div>
 <div id="liste"></div>
@@ -101,6 +100,10 @@ async function sureYukle(no) {
 function sureSesiUrl(no) {
   return 'https://cdn.islamic.network/quran/audio-surah/128/' + OKUYUCU + '/' + no + '.mp3';
 }
+
+function sureAdi(no) {
+  return SURELER.find(s => s[0] === no)[1];
+} 
  function sonrakiSure(no) {
   const idx = SURELER.findIndex(s => s[0] === no);
   return (idx >= 0 && idx < SURELER.length - 1) ? SURELER[idx + 1][0] : null;
@@ -120,35 +123,36 @@ function sureCal(no) {
   tekrarDugmeleriniGuncelle();
   cal = { tip: 'sure', no: no };
   document.querySelectorAll('.ayet.calan').forEach(e => e.classList.remove('calan'));
-  durum.textContent = SURELER.find(s => s[0] === no)[1] + ' çalıyor';
+  durum.textContent = sureAdi(no) + ' suresi okunuyor';
   player.onended = null;
   player.src = sureSesiUrl(no);
   player.play();
 }
 
 function durdur() {
+  if (!cal) return;
   player.pause();
-  player.onended = null;
-  cal = null;
-  tekrarNo = null;
-  tekrarDugmeleriniGuncelle();
-  document.querySelectorAll('.ayet.calan').forEach(e => e.classList.remove('calan'));
   durum.textContent = 'Durduruldu';
+}
+
+function devamEt() {
+  if (!cal) return;
+  player.play();
+  if (cal.tip === 'sure') durum.textContent = sureAdi(cal.no) + ' suresi okunuyor';
+  else durum.textContent = '';
 }
 
 function tekrarla(no) {
   if (tekrarNo === no) {
     tekrarNo = null;
     tekrarDugmeleriniGuncelle();
-    durum.textContent = 'Tekrar kapatıldı';
     return;
   }
   tekrarNo = no;
-  tekrarDugmeleriniGuncelle();
   if (!(cal && cal.tip === 'sure' && cal.no === no && !player.paused)) sureCal(no);
   tekrarNo = no;
   tekrarDugmeleriniGuncelle();
-  durum.textContent = SURELER.find(s => s[0] === no)[1] + ' tekrar tekrar çalıyor';
+  durum.textContent = sureAdi(no) + ' suresi okunuyor';
 }
 
 player.addEventListener('ended', () => {
@@ -159,7 +163,7 @@ player.addEventListener('ended', () => {
     return;
   }
   const sonraki = sonrakiSure(cal.no);
-  if (document.getElementById('otoSonraki').checked && sonraki) sureCal(sonraki);
+  if (sonraki) sureCal(sonraki);
   else { durum.textContent = 'Bitti'; cal = null; }
 });
 
@@ -172,6 +176,7 @@ function tekAyetCal(no, i) {
   document.querySelectorAll('.ayet.calan').forEach(e => e.classList.remove('calan'));
   const el = document.getElementById('a-' + no + '-' + i);
   if (el) el.classList.add('calan');
+  durum.textContent = '';
   sureYukle(no).then(ayetler => {
     player.src = ayetler[i].ses;
     player.onended = () => {
@@ -250,10 +255,12 @@ SURELER.forEach(([no, ad], n) => {
   cb.onclick = e => { e.stopPropagation(); sureCal(no); };
   const db = document.createElement('button'); db.textContent = '⏸ Durdur';
   db.onclick = e => { e.stopPropagation(); durdur(); };
+  const vb = document.createElement('button'); vb.textContent = '⏯ Devam';
+  vb.onclick = e => { e.stopPropagation(); devamEt(); };
   const tb = document.createElement('button'); tb.textContent = '🔁 Tekrarla';
   tb.className = 'tekrarBtn acik'; tb.dataset.no = no;
   tb.onclick = e => { e.stopPropagation(); tekrarla(no); };
-  acts.append(cb, db, tb);
+  acts.append(cb, db, vb, tb);
   k.querySelector('.sure-head').onclick = () => acKapa(no);
   liste.appendChild(k);
 });
