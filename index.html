@@ -13,11 +13,11 @@
   button.acik { background: #f6f6f6; color: #1a1a1a; }
   button.koyu { background: #555555; color: #ffffff; border-color: #555555; }
   .sure { border: 1px solid #e3e3e3; border-radius: 14px; margin-bottom: 10px; overflow: hidden; }
-  .sure-head { padding: 12px 12px 10px; cursor: pointer; }
+  .sure-head { display: flex; align-items: center; justify-content: space-between; padding: 14px; cursor: pointer; gap: 8px; flex-wrap: wrap; }
   .sure-head b { font-size: 16px; }
   .sure-head small { color: #777; }
-  .acts { display: flex; gap: 4px; flex-wrap: nowrap; margin-top: 8px; }
-  .acts button { padding: 6px 7px; font-size: 12px; white-space: nowrap; flex: 1 1 auto; }
+  .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .acts button { padding: 8px 10px; }
   .ayetler { display: none; padding: 4px 14px 14px; border-top: 1px solid #eee; }
   .sure.open .ayetler { display: block; }
   .ayet { padding: 10px 0; border-bottom: 1px dashed #eee; }
@@ -56,14 +56,12 @@ const SURELER = [
   [100,'Âdiyât'],[101,'Kâria'],[102,'Tekâsür'],[103,'Asr'],[104,'Hümeze'],[105,'Fil'],[106,'Kureyş'],[107,'Mâûn'],
   [108,'Kevser'],[109,'Kâfirûn'],[110,'Nasr'],[111,'Tebbet'],[112,'İhlâs'],[113,'Felak'],[114,'Nâs']
 ];
-const HIZLAR = [1, 1.25, 1.5, 2];
 const player = document.getElementById('player');
 const durum = document.getElementById('durum');
 const liste = document.getElementById('liste');
 const veri = {};
 let cal = null;
 let tekrarNo = null;
-let hizIdx = 0;
 
 function sade(s) {
   return s.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '').replace(/[\u0671\u0622\u0623\u0625]/g, '\u0627').replace(/\u0649/g, '\u064A').replace(/\s+/g, ' ').trim();
@@ -106,8 +104,7 @@ function sureSesiUrl(no) {
 function sureAdi(no) {
   return SURELER.find(s => s[0] === no)[1];
 }
-
-function sonrakiSure(no) {
+ function sonrakiSure(no) {
   const idx = SURELER.findIndex(s => s[0] === no);
   return (idx >= 0 && idx < SURELER.length - 1) ? SURELER[idx + 1][0] : null;
 }
@@ -116,14 +113,6 @@ function tekrarDugmeleriniGuncelle() {
   document.querySelectorAll('.tekrarBtn').forEach(b => {
     const no = parseInt(b.dataset.no);
     b.className = 'tekrarBtn ' + (tekrarNo === no ? 'koyu' : 'acik');
-  });
-}
-
-function hizDegistir() {
-  hizIdx = (hizIdx + 1) % HIZLAR.length;
-  player.playbackRate = HIZLAR[hizIdx];
-  document.querySelectorAll('.hizBtn').forEach(b => {
-    b.textContent = HIZLAR[hizIdx] + 'x';
   });
 }
 
@@ -137,7 +126,6 @@ function sureCal(no) {
   durum.textContent = sureAdi(no) + ' suresi okunuyor';
   player.onended = null;
   player.src = sureSesiUrl(no);
-  player.playbackRate = HIZLAR[hizIdx];
   player.play();
 }
 
@@ -191,7 +179,6 @@ function tekAyetCal(no, i) {
   durum.textContent = '';
   sureYukle(no).then(ayetler => {
     player.src = ayetler[i].ses;
-    player.playbackRate = HIZLAR[hizIdx];
     player.onended = () => {
       kalan--;
       if (kalan > 0) { player.currentTime = 0; player.play(); }
@@ -241,3 +228,42 @@ async function ayetleriCiz(no) {
   try {
     const ayetler = await sureYukle(no);
     hedef.innerHTML = '';
+    ayetler.forEach((a, i) => {
+      if (i === 0 && a.besmeleVar) {
+        hedef.appendChild(ayetKutusu(no, null, BESMELE, '', 'besmele'));
+      }
+      const d = ayetKutusu(no, i, a.ar, a.meal, '');
+      const b = document.createElement('button');
+      b.textContent = 'Bu ayeti çal';
+      b.onclick = () => tekAyetCal(no, i);
+      d.appendChild(b);
+      hedef.appendChild(d);
+    });
+    kutu.dataset.dolu = '1';
+  } catch (e) {
+    hedef.textContent = 'Yüklenemedi, internetini kontrol et.';
+  }
+}
+
+SURELER.forEach(([no, ad], n) => {
+  const k = document.createElement('div');
+  k.className = 'sure';
+  k.id = 's-' + no;
+  k.innerHTML = '<div class="sure-head"><div><b>' + (n + 1) + '. ' + ad + '</b> <small>' + no + '. sure</small></div><div class="acts"></div></div><div class="ayetler"></div>';
+  const acts = k.querySelector('.acts');
+  const cb = document.createElement('button'); cb.textContent = '▶ Çal';
+  cb.onclick = e => { e.stopPropagation(); sureCal(no); };
+  const db = document.createElement('button'); db.textContent = '⏸ Durdur';
+  db.onclick = e => { e.stopPropagation(); durdur(); };
+  const vb = document.createElement('button'); vb.textContent = '⏯ Devam';
+  vb.onclick = e => { e.stopPropagation(); devamEt(); };
+  const tb = document.createElement('button'); tb.textContent = '🔁 Tekrarla';
+  tb.className = 'tekrarBtn acik'; tb.dataset.no = no;
+  tb.onclick = e => { e.stopPropagation(); tekrarla(no); };
+  acts.append(cb, db, vb, tb);
+  k.querySelector('.sure-head').onclick = () => acKapa(no);
+  liste.appendChild(k);
+});
+</script>
+</body>
+</html>
