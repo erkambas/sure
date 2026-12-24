@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sure Ezber</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #ffffff; color: #1a1a1a; font-family: -apple-system, system-ui, sans-serif; padding: env(safe-area-inset-top) 16px 40px; }
+  header { text-align: center; padding: 28px 0 12px; font-size: 32px; font-family: 'Amiri', 'Scheherazade New', serif; }
+  .opts { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; margin: 8px 0 18px; font-size: 14px; }
+  select, button { font-size: 15px; padding: 8px 12px; border-radius: 10px; border: 1px solid #ccc; background: #f6f6f6; }
+  .sure { border: 1px solid #e3e3e3; border-radius: 14px; margin-bottom: 10px; overflow: hidden; }
+  .sure-head { display: flex; align-items: center; justify-content: space-between; padding: 14px; cursor: pointer; }
+  .sure-head b { font-size: 16px; }
+  .sure-head small { color: #777; }
+  .acts { display: flex; gap: 8px; }
+  .ayetler { display: none; padding: 4px 14px 14px; border-top: 1px solid #eee; }
+  .sure.open .ayetler { display: block; }
+  .ayet { padding: 10px 0; border-bottom: 1px dashed #eee; }
+  .ayet.calan { background: #fff7d6; }
+  .ar { font-family: 'Amiri', 'Scheherazade New', serif; font-size: 24px; line-height: 2; direction: rtl; text-align: right; }
+  .ayet button { margin-top: 4px; }
+  .durum { text-align: center; color: #777; font-size: 13px; min-height: 18px; }
+</style>
+</head>
+<body>
+<header>بِسْمِ ٱللَّٰهِ</header>
+
+<div class="opts">
+  <label>Ayet tekrarı:
+    <select id="tekrar">
+      <option value="1">1 kez</option>
+      <option value="3">3 kez</option>
+      <option value="5">5 kez</option>
+      <option value="10">10 kez</option>
+    </select>
+  </label>
+  <label><input type="checkbox" id="otoSonraki" checked> Sonraki sureye geç</label>
+</div>
+<div class="durum" id="durum"></div>
+<div id="liste"></div>
+<audio id="player"></audio>
+
+<script>
+const OKUYUCU = 'ar.alafasy';
+const SURELER = [
+  [1,'Fâtiha'],[93,'Duhâ'],[94,'İnşirah'],[95,'Tîn'],[96,'Alak'],[97,'Kadir'],[98,'Beyyine'],[99,'Zilzâl'],
+  [100,'Âdiyât'],[101,'Kâria'],[102,'Tekâsür'],[103,'Asr'],[104,'Hümeze'],[105,'Fil'],[106,'Kureyş'],[107,'Mâûn'],
+  [108,'Kevser'],[109,'Kâfirûn'],[110,'Nasr'],[111,'Tebbet'],[112,'İhlâs'],[113,'Felak'],[114,'Nâs']
+];
+const player = document.getElementById('player');
+const durum = document.getElementById('durum');
+const liste = document.getElementById('liste');
+const veri = {};
+let cal = null;
+
+async function sureYukle(no) {
+  if (veri[no]) return veri[no];
+  const url = 'https://api.alquran.cloud/v1/surah/' + no + '/' + OKUYUCU;
+  const r = await fetch(url);
+  const j = await r.json();
+  veri[no] = j.data.ayahs;
+  return veri[no];
+}
+
+function ayetSesi(a) {
+  return a.audio;
+}
+
+async function onbellektenAl(url) {
+  if ('caches' in window) {
+    const c = await caches.open('sesler');
+    const hit = await c.match(url);
