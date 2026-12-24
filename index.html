@@ -19,8 +19,11 @@
   .sure.open .ayetler { display: block; }
   .ayet { padding: 10px 0; border-bottom: 1px dashed #eee; }
   .ayet.calan { background: #fff7d6; }
+  .ayet.besmele { background: #fafafa; text-align: center; }
   .ar { font-family: 'Amiri', 'Scheherazade New', serif; font-size: 24px; line-height: 2; direction: rtl; text-align: right; }
-  .ayet button { margin-top: 4px; }
+  .besmele .ar { text-align: center; }
+  .tr { font-size: 14px; color: #555; line-height: 1.5; margin-top: 2px; }
+  .ayet button { margin-top: 6px; }
   .durum { text-align: center; color: #777; font-size: 13px; min-height: 18px; }
 </style>
 </head>
@@ -44,6 +47,8 @@
 
 <script>
 const OKUYUCU = 'ar.alafasy';
+const MEAL = 'tr.yazir';
+const BESMELE = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 const SURELER = [
   [1,'Fâtiha'],[93,'Duhâ'],[94,'İnşirah'],[95,'Tîn'],[96,'Alak'],[97,'Kadir'],[98,'Beyyine'],[99,'Zilzâl'],
   [100,'Âdiyât'],[101,'Kâria'],[102,'Tekâsür'],[103,'Asr'],[104,'Hümeze'],[105,'Fil'],[106,'Kureyş'],[107,'Mâûn'],
@@ -55,17 +60,42 @@ const liste = document.getElementById('liste');
 const veri = {};
 let cal = null;
 
-async function sureYukle(no) {
-  if (veri[no]) return veri[no];
-  const url = 'https://api.alquran.cloud/v1/surah/' + no + '/' + OKUYUCU;
-  const r = await fetch(url);
-  const j = await r.json();
-  veri[no] = j.data.ayahs;
-  return veri[no];
+// Arapça harekeleri atıp karşılaştırmak için
+function sade(s) {
+  return s.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '').replace(/[\u0671\u0622\u0623\u0625]/g, '\u0627').replace(/\u0649/g, '\u064A').replace(/\s+/g, ' ').trim();
 }
 
-function ayetSesi(a) {
-  return a.audio;
+async function sureYukle(no) {
+  if (veri[no]) return veri[no];
+  const url = 'https://api.alquran.cloud/v1/surah/' + no + '/editions/' + OKUYUCU + ',' + MEAL;
+  const r = await fetch(url);
+  const j = await r.json();
+  const ses = j.data[0].ayahs;
+  const meal = j.data[1].ayahs;
+  const bes = sade(BESMELE);
+  const ayetler = ses.map((a, i) => {
+    let ar = a.text;
+    let besmeleVar = false;
+    // Fâtiha'da besmele zaten 1. ayet, ayırma
+    if (no !== 1 && i === 0) {
+      const s = sade(ar);
+      if (s.startsWith(bes)) {
+        besmeleVar = true;
+        // besmelenin kelime sayısı kadar kelimeyi at
+        const kelimeSayisi = BESMELE.split(' ').length;
+        ar = ar.split(' ').slice(kelimeSayisi).join(' ');
+      }
+    }
+    return { ar: ar, meal: (meal[i] || {}).text || '', ses: a.audio, besmeleVar: besmeleVar };
+  });
+  // Meal bozuksa (art arda aynı metin) gösterme
+  let bozuk = false;
+  for (let i = 1; i < ayetler.length; i++) {
+    if (ayetler[i].meal && ayetler[i].meal === ayetler[i - 1].meal) bozuk = true;
+  }
+  if (bozuk) ayetler.forEach(a => a.meal = '');
+  veri[no] = ayetler;
+  return ayetler;
 }
 
 async function onbellektenAl(url) {
@@ -76,48 +106,53 @@ async function onbellektenAl(url) {
   }
   return url;
 }
- async function ayetCal(sureNo, i, kalanTekrar) {
-  const ayetler = await sureYukle(sureNo);
-  if (i >= ayetler.length) {
-    cal = null;
-    if (document.getElementById('otoSonraki').checked) {
-      const idx = SURELER.findIndex(s => s[0] === sureNo);
-      if (idx >= 0 && idx < SURELER.length - 1) return sureCal(SURELER[idx + 1][0]);
-    }
-    durum.textContent = 'Bitti';
-    return;
-  }
-  cal = { sureNo, i, kalanTekrar };
+
+function sureSesiUrl(no) {
+  return 'https://cdn.islamic.network/quran/audio-surah/128/' + OKUYUCU + '/' + no + '.mp3';
+}
+ function sonrakiSure(no) {
+  const idx = SURELER.findIndex(s => s[0] === no);
+  return (idx >= 0 && idx < SURELER.length - 1) ? SURELER[idx + 1][0] : null;
+}
+
+// Sureyi baştan sona TEK dosya olarak çalar
+function sureCal(no) {
+  digerleriniKapat(no);
+  acKapa(no, true);
+  cal = { tip: 'sure', no: no };
   document.querySelectorAll('.ayet.calan').forEach(e => e.classList.remove('calan'));
-  const el = document.getElementById('a-' + sureNo + '-' + i);
-  if (el) { el.classList.add('calan'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
-  durum.textContent = SURELER.find(s => s[0] === sureNo)[1] + ', ayet ' + (i + 1) + ', kalan tekrar ' + kalanTekrar;
-  player.src = await onbellektenAl(ayetSesi(ayetler[i]));
-  player.play();
+  durum.textContent = SURELER.find(s => s[0] === no)[1] + ' çalıyor';
+  onbellektenAl(sureSesiUrl(no)).then(u => {
+    player.onended = null;
+    player.src = u;
+    player.play();
+  });
 }
 
 player.addEventListener('ended', () => {
-  if (!cal) return;
-  if (cal.kalanTekrar > 1) ayetCal(cal.sureNo, cal.i, cal.kalanTekrar - 1);
-  else ayetCal(cal.sureNo, cal.i + 1, parseInt(document.getElementById('tekrar').value));
+  if (!cal || cal.tip !== 'sure') return;
+  const sonraki = sonrakiSure(cal.no);
+  if (document.getElementById('otoSonraki').checked && sonraki) sureCal(sonraki);
+  else { durum.textContent = 'Bitti'; cal = null; }
 });
 
-function sureCal(no) {
-  acKapa(no, true);
-  return ayetCal(no, 0, parseInt(document.getElementById('tekrar').value));
-}
-
+// Tek ayet, seçilen tekrar sayısı kadar
 function tekAyetCal(no, i) {
   const n = parseInt(document.getElementById('tekrar').value);
   let kalan = n;
-  const oyna = async () => {
-    const ayetler = await sureYukle(no);
-    cal = null;
-    player.src = await onbellektenAl(ayetSesi(ayetler[i]));
-    player.onended = () => { kalan--; if (kalan > 0) { player.currentTime = 0; player.play(); } else { player.onended = null; } };
+  cal = { tip: 'ayet' };
+  document.querySelectorAll('.ayet.calan').forEach(e => e.classList.remove('calan'));
+  const el = document.getElementById('a-' + no + '-' + i);
+  if (el) el.classList.add('calan');
+  sureYukle(no).then(async ayetler => {
+    player.src = await onbellektenAl(ayetler[i].ses);
+    player.onended = () => {
+      kalan--;
+      if (kalan > 0) { player.currentTime = 0; player.play(); }
+      else { player.onended = null; if (el) el.classList.remove('calan'); }
+    };
     player.play();
-  };
-  oyna();
+  });
 }
 
 async function indir(no, dugme) {
@@ -125,10 +160,10 @@ async function indir(no, dugme) {
   try {
     const ayetler = await sureYukle(no);
     const c = await caches.open('sesler');
-    for (let k = 0; k < ayetler.length; k++) {
-      dugme.textContent = (k + 1) + '/' + ayetler.length;
-      const u = ayetSesi(ayetler[k]);
-      if (!(await c.match(u))) await c.add(u);
+    const adresler = [sureSesiUrl(no)].concat(ayetler.map(a => a.ses));
+    for (let k = 0; k < adresler.length; k++) {
+      dugme.textContent = (k + 1) + '/' + adresler.length;
+      if (!(await c.match(adresler[k]))) await c.add(adresler[k]);
     }
     dugme.textContent = 'İndirildi ✓';
   } catch (e) {
@@ -137,10 +172,37 @@ async function indir(no, dugme) {
   }
 }
 
+function digerleriniKapat(no) {
+  document.querySelectorAll('.sure.open').forEach(k => {
+    if (k.id !== 's-' + no) k.classList.remove('open');
+  });
+}
+
 function acKapa(no, ac) {
   const kutu = document.getElementById('s-' + no);
-  if (ac === true) kutu.classList.add('open'); else kutu.classList.toggle('open');
+  if (ac === true) kutu.classList.add('open');
+  else {
+    if (!kutu.classList.contains('open')) digerleriniKapat(no);
+    kutu.classList.toggle('open');
+  }
   if (kutu.classList.contains('open') && !kutu.dataset.dolu) ayetleriCiz(no);
+}
+
+function ayetKutusu(no, i, arapca, meal, ekClass) {
+  const d = document.createElement('div');
+  d.className = 'ayet' + (ekClass ? ' ' + ekClass : '');
+  if (i !== null) d.id = 'a-' + no + '-' + i;
+  const ar = document.createElement('div');
+  ar.className = 'ar';
+  ar.textContent = arapca;
+  d.appendChild(ar);
+  if (meal) {
+    const t = document.createElement('div');
+    t.className = 'tr';
+    t.textContent = meal;
+    d.appendChild(t);
+  }
+  return d;
 }
 
 async function ayetleriCiz(no) {
@@ -151,10 +213,11 @@ async function ayetleriCiz(no) {
     const ayetler = await sureYukle(no);
     hedef.innerHTML = '';
     ayetler.forEach((a, i) => {
-      const d = document.createElement('div');
-      d.className = 'ayet';
-      d.id = 'a-' + no + '-' + i;
-      d.innerHTML = '<div class="ar">' + a.text + '</div>';
+      // 1. ayetin başında besmele varsa onu ayrı kutuda göster
+      if (i === 0 && a.besmeleVar) {
+        hedef.appendChild(ayetKutusu(no, null, BESMELE, '', 'besmele'));
+      }
+      const d = ayetKutusu(no, i, a.ar, a.meal, '');
       const b = document.createElement('button');
       b.textContent = 'Bu ayeti çal';
       b.onclick = () => tekAyetCal(no, i);
