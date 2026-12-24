@@ -5,48 +5,119 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sure Ezber</title>
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0; background: #ffffff; color: #1a1a1a; font-family: -apple-system, system-ui, sans-serif; padding: env(safe-area-inset-top) 16px 40px; }
-  header { text-align: center; margin: 24px auto 12px; padding: 14px 18px; max-width: 520px; border: 1.5px solid #bdbdbd; border-radius: 16px; font-size: 32px; font-family: 'Amiri', 'Scheherazade New', serif; }
-  .opts { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; margin: 8px 0 18px; font-size: 14px; }
-  select, button { font-size: 15px; padding: 8px 12px; border-radius: 10px; border: 1px solid #ccc; background: #f6f6f6; }
-  button.acik { background: #f6f6f6; color: #1a1a1a; }
-  button.koyu { background: #555555; color: #ffffff; border-color: #555555; }
-  .sure { border: 1px solid #e3e3e3; border-radius: 14px; margin-bottom: 10px; overflow: hidden; }
-  .sure-head { display: flex; align-items: center; justify-content: space-between; padding: 14px; cursor: pointer; gap: 8px; flex-wrap: wrap; }
-  .sure-head b { font-size: 16px; }
-  .sure-head small { color: #777; }
-  .acts { display: flex; gap: 6px; flex-wrap: wrap; }
-  .acts button { padding: 8px 10px; }
-  .ayetler { display: none; padding: 4px 14px 14px; border-top: 1px solid #eee; }
-  .sure.open .ayetler { display: block; }
-  .ayet { padding: 10px 0; border-bottom: 1px dashed #eee; }
-  .ayet.calan { background: #fff7d6; }
-  .ayet.besmele { background: #fafafa; text-align: center; }
-  .ar { font-family: 'Amiri', 'Scheherazade New', serif; font-size: 24px; line-height: 2; direction: rtl; text-align: right; }
-  .besmele .ar { text-align: center; }
-  .tr { font-size: 14px; color: #555; line-height: 1.5; margin-top: 2px; }
-  .ayet button { margin-top: 6px; }
-  .durum { text-align: center; color: #777; font-size: 13px; min-height: 18px; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: #1a1a1a; font-family: -apple-system, system-ui, sans-serif; padding: env(safe-area-inset-top) 16px 40px; }
+header { text-align: center; margin: 24px auto 12px; padding: 14px 10px; max-width: 520px; border: 1.5px solid #bdbdbd; border-radius: 16px; font-size: 30px; font-family: 'Amiri', serif; }
+.opts { text-align: center; font-size: 14px; margin-bottom: 14px; }
+select, button { font-size: 15px; padding: 8px 12px; border-radius: 10px; border: 1px solid #ccc; background: #f6f6f6; color: #1a1a1a; }
+button.koyu { background: #555; color: #fff; border-color: #555; }
+.acts .hizBtn { flex: 0 0 50px; }
+.kelimeler { display: flex; flex-wrap: wrap; direction: rtl; gap: 8px 14px; margin-bottom: 8px; }
+.kelime { text-align: center; }
+.kelime .ar { text-align: center; color: inherit; }
+.kelime small { display: block; direction: ltr; font-size: 12px; max-width: 120px; }
+.durum { text-align: center; color: #777; font-size: 13px; min-height: 18px; }
+.sure { border: 1px solid #e3e3e3; border-radius: 14px; margin-bottom: 10px; }
+.sure-head { padding: 12px 10px; cursor: pointer; }
+.sure-head small { color: #777; }
+.acts { display: flex; gap: 4px; margin-top: 8px; }
+.acts button { flex: 1 1 auto; padding: 7px 4px; font-size: 12px; white-space: nowrap; }
+.ayetler { display: none; padding: 4px 14px 14px; border-top: 1px solid #eee; }
+.sure.open .ayetler { display: block; }
+.ayet { padding: 10px 0; border-bottom: 1px dashed #eee; }
+.ayet.calan { background: #fff7d6; }
+.ar { font-family: 'Amiri', serif; font-size: 24px; line-height: 2; direction: rtl; text-align: right; }
+.besmele .ar { text-align: center; }
+.tr { font-size: 14px; color: #555; line-height: 1.5; margin-bottom: 6px; }
+
+.sayfa { display: none; }
+.sayfa.aktif { display: block; }
+.profil { max-width: 520px; margin: 70px auto 0; }
+.profil h2, .ayarlar h2 { font-size: 20px; margin: 0 0 14px; }
+.profil input { display: block; width: 100%; font-size: 16px; padding: 12px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 10px; }
+.profil .kaydet { width: 100%; padding: 12px; font-size: 16px; }
+.profil .not { color: #777; font-size: 13px; text-align: center; min-height: 18px; margin-top: 8px; }
+.ayarlar { max-width: 520px; margin: 70px auto 0; color: #777; }
+.ekleCerceve { border: 1px solid #e3e3e3; border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+.ekleSatir { display: flex; align-items: center; justify-content: space-between; font-weight: 600; }
+.ekleSatir button { font-size: 22px; padding: 4px 14px; }
+.ekleForm { display: none; margin-top: 12px; gap: 6px; }
+.ekleForm.acik { display: flex; }
+.ekleForm select { flex: 1 1 auto; min-width: 0; }
+.ekleForm input { width: 64px; font-size: 15px; padding: 8px; border: 1px solid #ccc; border-radius: 10px; text-align: center; }
+.ekleForm button { white-space: nowrap; }
+.ekleHata { color: #c0392b; font-size: 13px; margin-top: 6px; min-height: 16px; }
+.sure-head small.aralik { margin-left: 4px; }
 </style>
 </head>
 <body>
+<style>
+header { margin-top: 62px; }
+#menuAc { position: fixed; z-index: 5; left: 12px; top: calc(env(safe-area-inset-top) + 10px); font-size: 20px; }
+#perde { position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,.35); opacity: 0; visibility: hidden; transition: .25s; }
+#menu { position: fixed; z-index: 11; left: 0; top: 0; bottom: 0; width: 66.67%; background: #fff; padding: calc(env(safe-area-inset-top) + 20px) 14px; transform: translateX(-100%); visibility: hidden; transition: .25s; }
+#menu button { display: block; width: 100%; text-align: left; margin-bottom: 10px; padding: 14px; font-size: 16px; }
+body.menuAcik #perde { opacity: 1; visibility: visible; }
+body.menuAcik #menu { transform: none; visibility: visible; }
+#menuNot { color: #777; font-size: 14px; text-align: center; }
+</style>
+<button id="menuAc" aria-label="Menü">☰</button>
+<div id="perde"></div>
+<nav id="menu">
+  <button data-sayfa="ana">Ana sayfa</button>
+  <button data-sayfa="ezber">Ezberlerim</button>
+  <button data-sayfa="profil">Profilim</button>
+  <button data-sayfa="ayar">Ayarlar</button>
+</nav>
+<script>
+document.getElementById('menuAc').onclick = () => document.body.classList.add('menuAcik');
+document.getElementById('perde').onclick = () => document.body.classList.remove('menuAcik');
+</script>
+<div id="sayfa-ana" class="sayfa aktif">
 <header>بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</header>
-
-<div class="opts">
-  <label>Ayet tekrarı:
-    <select id="tekrar">
-      <option value="1">1 kez</option>
-      <option value="3">3 kez</option>
-      <option value="5">5 kez</option>
-      <option value="10">10 kez</option>
-    </select>
-  </label>
+<div class="opts">Ayet tekrarı:
+  <select id="tekrar">
+    <option value="1">1 kez</option>
+    <option value="3">3 kez</option>
+    <option value="5">5 kez</option>
+    <option value="10">10 kez</option>
+  </select>
 </div>
 <div class="durum" id="durum"></div>
 <div id="liste"></div>
-<audio id="player"></audio>
+</div>
 
+<div id="sayfa-ezber" class="sayfa">
+<header>بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</header>
+<div class="ekleCerceve">
+  <div class="ekleSatir"><span>Ezber ekle</span><button id="ezberArti" aria-label="Ezber ekle">+</button></div>
+  <div class="ekleForm" id="ekleForm">
+    <select id="ezSure"></select>
+    <input id="ezBas" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Baş">
+    <input id="ezBit" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Bitiş">
+    <button id="ezEkle">Ekle</button>
+  </div>
+  <div class="ekleHata" id="ekleHata"></div>
+</div>
+<div id="ezberListe"></div>
+</div>
+
+<div id="sayfa-profil" class="sayfa">
+<div class="profil">
+  <h2>Profilim</h2>
+  <input id="pAd" type="text" placeholder="İsim soyisim" autocomplete="name">
+  <input id="pMail" type="email" placeholder="Mail adresi (isteğe bağlı)" autocomplete="email">
+  <input id="pTel" type="tel" placeholder="Telefon (isteğe bağlı)" autocomplete="tel">
+  <button class="kaydet" id="pKaydet">Kaydet</button>
+  <div class="not" id="pNot">Bilgilerin sadece bu telefonda saklanır.</div>
+</div>
+</div>
+
+<div id="sayfa-ayar" class="sayfa">
+<div class="ayarlar"><h2>Ayarlar</h2>Yakında.</div>
+</div>
+
+<audio id="player"></audio>
 <script>
 const OKUYUCU = 'ar.alafasy';
 const MEAL = 'tr.yazir';
@@ -56,78 +127,89 @@ const SURELER = [
   [100,'Âdiyât'],[101,'Kâria'],[102,'Tekâsür'],[103,'Asr'],[104,'Hümeze'],[105,'Fil'],[106,'Kureyş'],[107,'Mâûn'],
   [108,'Kevser'],[109,'Kâfirûn'],[110,'Nasr'],[111,'Tebbet'],[112,'İhlâs'],[113,'Felak'],[114,'Nâs']
 ];
-const player = document.getElementById('player');
-const durum = document.getElementById('durum');
-const liste = document.getElementById('liste');
+const HIZLAR = [1, 1.25, 1.5, 2];
+const $ = id => document.getElementById(id);
+const player = $('player');
+const durum = $('durum');
 const veri = {};
-let cal = null;
-let tekrarNo = null;
+let cal = null, tekrarNo = null, hizIdx = 0;
 
-function sade(s) {
-  return s.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '').replace(/[\u0671\u0622\u0623\u0625]/g, '\u0627').replace(/\u0649/g, '\u064A').replace(/\s+/g, ' ').trim();
-}
+const sureAdi = no => SURELER.find(s => s[0] === no)[1];
+const okunuyor = no => { durum.textContent = sureAdi(no) + ' suresi okunuyor'; };
+const sade = s => s.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '').replace(/[\u0671\u0622\u0623\u0625]/g, '\u0627').replace(/\u0649/g, '\u064A').replace(/\s+/g, ' ').trim();
 
 async function sureYukle(no) {
   if (veri[no]) return veri[no];
-  const url = 'https://api.alquran.cloud/v1/surah/' + no + '/editions/' + OKUYUCU + ',' + MEAL;
-  const r = await fetch(url);
+  const r = await fetch('https://api.alquran.cloud/v1/surah/' + no + '/editions/' + OKUYUCU + ',' + MEAL);
   const j = await r.json();
-  const ses = j.data[0].ayahs;
   const meal = j.data[1].ayahs;
-  const bes = sade(BESMELE);
-  const ayetler = ses.map((a, i) => {
-    let ar = a.text;
-    let besmeleVar = false;
-    if (no !== 1 && i === 0) {
-      const s = sade(ar);
-      if (s.startsWith(bes)) {
-        besmeleVar = true;
-        const kelimeSayisi = BESMELE.split(' ').length;
-        ar = ar.split(' ').slice(kelimeSayisi).join(' ');
-      }
+  const ayetler = j.data[0].ayahs.map((a, i) => {
+    let ar = a.text, besmeleVar = false;
+    if (no !== 1 && i === 0 && sade(ar).startsWith(sade(BESMELE))) {
+      besmeleVar = true;
+      ar = ar.split(' ').slice(4).join(' ');
     }
-    return { ar: ar, meal: (meal[i] || {}).text || '', ses: a.audio, besmeleVar: besmeleVar };
+    return { ar, besmeleVar, ses: a.audio, meal: meal[i].text };
   });
-  let bozuk = false;
-  for (let i = 1; i < ayetler.length; i++) {
-    if (ayetler[i].meal && ayetler[i].meal === ayetler[i - 1].meal) bozuk = true;
-  }
-  if (bozuk) ayetler.forEach(a => a.meal = '');
-  veri[no] = ayetler;
-  return ayetler;
+  if (ayetler.some((a, i) => i > 0 && a.meal === ayetler[i - 1].meal && no !== 109 && no !== 94)) ayetler.forEach(a => a.meal = '');
+  return veri[no] = ayetler;
 }
 
-function sureSesiUrl(no) {
-  return 'https://cdn.islamic.network/quran/audio-surah/128/' + OKUYUCU + '/' + no + '.mp3';
+function cal_(adres) {
+  player.src = adres;
+  player.defaultPlaybackRate = HIZLAR[hizIdx];
+  player.playbackRate = HIZLAR[hizIdx];
+  player.play().catch(() => { durum.textContent = 'Ses açılamadı, internetini kontrol et'; });
 }
 
-function sureAdi(no) {
-  return SURELER.find(s => s[0] === no)[1];
-}
- function sonrakiSure(no) {
-  const idx = SURELER.findIndex(s => s[0] === no);
-  return (idx >= 0 && idx < SURELER.length - 1) ? SURELER[idx + 1][0] : null;
+function temizle() {
+  document.querySelectorAll('.calan').forEach(e => e.classList.remove('calan'));
 }
 
-function tekrarDugmeleriniGuncelle() {
-  document.querySelectorAll('.tekrarBtn').forEach(b => {
-    const no = parseInt(b.dataset.no);
-    b.className = 'tekrarBtn ' + (tekrarNo === no ? 'koyu' : 'acik');
-  });
+function dugmeler() {
+  document.querySelectorAll('.tekrarBtn').forEach(b => b.classList.toggle('koyu', tekrarNo === Number(b.dataset.no)));
+  document.querySelectorAll('.hizBtn').forEach(b => b.textContent = HIZLAR[hizIdx] + 'x');
+}
+
+function ac(no) {
+  document.querySelectorAll('.sure.open').forEach(k => k.classList.remove('open'));
+  const kutu = $('s-' + no);
+  kutu.classList.add('open');
+  if (!kutu.dataset.dolu) ciz(no);
 }
 
 function sureCal(no) {
-  digerleriniKapat(no);
-  acKapa(no, true);
-  if (tekrarNo !== null && tekrarNo !== no) tekrarNo = null;
-  tekrarDugmeleriniGuncelle();
-  cal = { tip: 'sure', no: no };
-  document.querySelectorAll('.ayet.calan').forEach(e => e.classList.remove('calan'));
-  durum.textContent = sureAdi(no) + ' suresi okunuyor';
-  player.onended = null;
-  player.src = sureSesiUrl(no);
-  player.play();
+  if (tekrarNo !== no) tekrarNo = null;
+  dugmeler();
+  temizle();
+  ac(no);
+  cal = { tip: 'sure', no };
+  okunuyor(no);
+  cal_('https://cdn.islamic.network/quran/audio-surah/128/' + OKUYUCU + '/' + no + '.mp3');
 }
+
+function tekAyet(no, i, el) {
+  tekrarNo = null;
+  dugmeler();
+  temizle();
+  el.classList.add('calan');
+  cal = { tip: 'ayet', kalan: Number($('tekrar').value), el };
+  durum.textContent = '';
+  cal_(veri[no][i].ses);
+}
+
+player.addEventListener('ended', () => {
+  if (!cal) return;
+  if (cal.tip === 'ayet') {
+    if (--cal.kalan > 0) player.play();
+    else { temizle(); cal = null; }
+    return;
+  }
+  if (tekrarNo === cal.no) { player.currentTime = 0; player.play(); return; }
+  const i = SURELER.findIndex(s => s[0] === cal.no);
+  if (i < SURELER.length - 1) sureCal(SURELER[i + 1][0]);
+  else { durum.textContent = 'Bitti'; cal = null; }
+});
 
 function durdur() {
   if (!cal) return;
@@ -135,109 +217,76 @@ function durdur() {
   durum.textContent = 'Durduruldu';
 }
 
-function devamEt() {
+function devam() {
   if (!cal) return;
   player.play();
-  if (cal.tip === 'sure') durum.textContent = sureAdi(cal.no) + ' suresi okunuyor';
-  else durum.textContent = '';
+  if (cal.tip === 'sure') okunuyor(cal.no); else durum.textContent = '';
 }
 
 function tekrarla(no) {
-  if (tekrarNo === no) {
-    tekrarNo = null;
-    tekrarDugmeleriniGuncelle();
-    return;
-  }
+  if (tekrarNo === no) { tekrarNo = null; dugmeler(); return; }
   tekrarNo = no;
-  if (!(cal && cal.tip === 'sure' && cal.no === no && !player.paused)) sureCal(no);
-  tekrarNo = no;
-  tekrarDugmeleriniGuncelle();
-  durum.textContent = sureAdi(no) + ' suresi okunuyor';
+  if (cal && cal.tip === 'sure' && cal.no === no && !player.paused) dugmeler();
+  else sureCal(no);
 }
 
-player.addEventListener('ended', () => {
-  if (!cal || cal.tip !== 'sure') return;
-  if (tekrarNo === cal.no) {
-    player.currentTime = 0;
-    player.play();
-    return;
-  }
-  const sonraki = sonrakiSure(cal.no);
-  if (sonraki) sureCal(sonraki);
-  else { durum.textContent = 'Bitti'; cal = null; }
-});
-
-function tekAyetCal(no, i) {
-  const n = parseInt(document.getElementById('tekrar').value);
-  let kalan = n;
-  tekrarNo = null;
-  tekrarDugmeleriniGuncelle();
-  cal = { tip: 'ayet' };
-  document.querySelectorAll('.ayet.calan').forEach(e => e.classList.remove('calan'));
-  const el = document.getElementById('a-' + no + '-' + i);
-  if (el) el.classList.add('calan');
-  durum.textContent = '';
-  sureYukle(no).then(ayetler => {
-    player.src = ayetler[i].ses;
-    player.onended = () => {
-      kalan--;
-      if (kalan > 0) { player.currentTime = 0; player.play(); }
-      else { player.onended = null; if (el) el.classList.remove('calan'); }
-    };
-    player.play();
-  });
+function hiz() {
+  hizIdx = (hizIdx + 1) % HIZLAR.length;
+  player.defaultPlaybackRate = player.playbackRate = HIZLAR[hizIdx];
+  dugmeler();
 }
 
-function digerleriniKapat(no) {
-  document.querySelectorAll('.sure.open').forEach(k => {
-    if (k.id !== 's-' + no) k.classList.remove('open');
-  });
-}
-
-function acKapa(no, ac) {
-  const kutu = document.getElementById('s-' + no);
-  if (ac === true) kutu.classList.add('open');
-  else {
-    if (!kutu.classList.contains('open')) digerleriniKapat(no);
-    kutu.classList.toggle('open');
-  }
-  if (kutu.classList.contains('open') && !kutu.dataset.dolu) ayetleriCiz(no);
-}
-
-function ayetKutusu(no, i, arapca, meal, ekClass) {
+function kutuYap(sinif, metin) {
   const d = document.createElement('div');
-  d.className = 'ayet' + (ekClass ? ' ' + ekClass : '');
-  if (i !== null) d.id = 'a-' + no + '-' + i;
-  const ar = document.createElement('div');
-  ar.className = 'ar';
-  ar.textContent = arapca;
-  d.appendChild(ar);
-  if (meal) {
-    const t = document.createElement('div');
-    t.className = 'tr';
-    t.textContent = meal;
-    d.appendChild(t);
-  }
+  d.className = sinif;
+  d.textContent = metin;
   return d;
 }
 
-async function ayetleriCiz(no) {
-  const kutu = document.getElementById('s-' + no);
+const RENKLER = ['#c0392b','#1f6fb2','#1e8449','#8e44ad','#b35c00','#00796b'];
+const kelimeVeri = {};
+function kelimeler(no) {
+  if (!kelimeVeri[no]) kelimeVeri[no] = fetch('https://api.quran.com/api/v4/verses/by_chapter/' + no + '?words=true&language=tr&word_fields=text_uthmani&per_page=50')
+    .then(r => r.json()).then(j => j.verses.map(v => v.words.filter(w => w.char_type_name === 'word')))
+    .catch(e => { delete kelimeVeri[no]; throw e; });
+  return kelimeVeri[no];
+}
+
+function renkliYaz(d, liste) {
+  if (!liste || !liste.every(w => w.translation && w.translation.language_name === 'turkish')) return;
+  const kutu = kutuYap('kelimeler', '');
+  liste.forEach((w, i) => {
+    const k = kutuYap('kelime', '');
+    k.style.color = RENKLER[i % RENKLER.length];
+    const tr = document.createElement('small');
+    tr.textContent = w.translation.text;
+    k.append(kutuYap('ar', w.text_uthmani), tr);
+    kutu.appendChild(k);
+  });
+  d.querySelector('.tr').remove();
+  d.querySelector('.ar').replaceWith(kutu);
+}
+
+async function ciz(no) {
+  const kutu = $('s-' + no);
   const hedef = kutu.querySelector('.ayetler');
   hedef.textContent = 'Yükleniyor…';
   try {
     const ayetler = await sureYukle(no);
-    hedef.innerHTML = '';
+    hedef.textContent = '';
     ayetler.forEach((a, i) => {
       if (i === 0 && a.besmeleVar) {
-        hedef.appendChild(ayetKutusu(no, null, BESMELE, '', 'besmele'));
+        const bes = kutuYap('ayet besmele', '');
+        bes.appendChild(kutuYap('ar', BESMELE));
+        hedef.appendChild(bes);
       }
-      const d = ayetKutusu(no, i, a.ar, a.meal, '');
+      const d = kutuYap('ayet', '');
       const b = document.createElement('button');
       b.textContent = 'Bu ayeti çal';
-      b.onclick = () => tekAyetCal(no, i);
-      d.appendChild(b);
+      b.onclick = () => tekAyet(no, i, d);
+      d.append(kutuYap('ar', a.ar), kutuYap('tr', a.meal), b);
       hedef.appendChild(d);
+      kelimeler(no).then(v => renkliYaz(d, v[i])).catch(() => {});
     });
     kutu.dataset.dolu = '1';
   } catch (e) {
@@ -249,21 +298,156 @@ SURELER.forEach(([no, ad], n) => {
   const k = document.createElement('div');
   k.className = 'sure';
   k.id = 's-' + no;
-  k.innerHTML = '<div class="sure-head"><div><b>' + (n + 1) + '. ' + ad + '</b> <small>' + no + '. sure</small></div><div class="acts"></div></div><div class="ayetler"></div>';
+  k.innerHTML = '<div class="sure-head"><b>' + (n + 1) + '. ' + ad + '</b> <small>' + no + '. sure</small><div class="acts"></div></div><div class="ayetler"></div>';
   const acts = k.querySelector('.acts');
-  const cb = document.createElement('button'); cb.textContent = '▶ Çal';
-  cb.onclick = e => { e.stopPropagation(); sureCal(no); };
-  const db = document.createElement('button'); db.textContent = '⏸ Durdur';
-  db.onclick = e => { e.stopPropagation(); durdur(); };
-  const vb = document.createElement('button'); vb.textContent = '⏯ Devam';
-  vb.onclick = e => { e.stopPropagation(); devamEt(); };
-  const tb = document.createElement('button'); tb.textContent = '🔁 Tekrarla';
-  tb.className = 'tekrarBtn acik'; tb.dataset.no = no;
-  tb.onclick = e => { e.stopPropagation(); tekrarla(no); };
-  acts.append(cb, db, vb, tb);
-  k.querySelector('.sure-head').onclick = () => acKapa(no);
-  liste.appendChild(k);
+  [['Başlat', () => sureCal(no)], ['Durdur', durdur], ['Devam', devam], ['Tekrarla', () => tekrarla(no), 'tekrarBtn'], ['1x', hiz, 'hizBtn']].forEach(([yazi, is, sinif]) => {
+    const b = document.createElement('button');
+    b.textContent = yazi;
+    if (sinif) b.className = sinif;
+    b.dataset.no = no;
+    b.onclick = e => { e.stopPropagation(); is(); };
+    acts.appendChild(b);
+  });
+  k.querySelector('.sure-head').onclick = () => {
+    if (k.classList.contains('open')) k.classList.remove('open');
+    else ac(no);
+  };
+  $('liste').appendChild(k);
 });
+// ---- 114 sure listesi (api.alquran.cloud'dan) ----
+let TUM = [];
+const ayetSayisi = no => { const t = TUM.find(x => x.number === no); return t ? t.numberOfAyahs : 999; };
+const turkAd = no => { const t = SURELER.find(x => x[0] === no); return t ? t[1] : (TUM.find(x => x.number === no) || {}).englishName || ('Sure ' + no); };
+
+async function tumSureleriYukle() {
+  try {
+    const r = await fetch('https://api.alquran.cloud/v1/surah');
+    TUM = (await r.json()).data;
+  } catch (e) { TUM = []; }
+  const sel = $('ezSure');
+  sel.innerHTML = '';
+  if (!TUM.length) {
+    for (let n = 1; n <= 114; n++) sel.add(new Option(n + '. sure', n));
+    return;
+  }
+  TUM.forEach(t => sel.add(new Option(t.number + '. ' + turkAd(t.number), t.number)));
+}
+
+// ---- Sayfa geçişi ----
+function sayfaGit(ad) {
+  document.querySelectorAll('.sayfa').forEach(x => x.classList.toggle('aktif', x.id === 'sayfa-' + ad));
+  document.body.classList.remove('menuAcik');
+  if (ad === 'ezber') ezberCiz();
+  if (ad === 'profil') profilYukle();
+}
+document.querySelectorAll('#menu button').forEach(b => b.onclick = () => sayfaGit(b.dataset.sayfa));
+
+// ---- Profil ----
+function profilYukle() {
+  let p = {};
+  try { p = JSON.parse(localStorage.getItem('profil') || '{}'); } catch (e) {}
+  $('pAd').value = p.ad || ''; $('pMail').value = p.mail || ''; $('pTel').value = p.tel || '';
+}
+$('pKaydet').onclick = () => {
+  localStorage.setItem('profil', JSON.stringify({ ad: $('pAd').value.trim(), mail: $('pMail').value.trim(), tel: $('pTel').value.trim() }));
+  $('pNot').textContent = 'Kaydedildi.';
+};
+
+// ---- Ezberlerim ----
+let ezberler = [];
+try { ezberler = JSON.parse(localStorage.getItem('ezberler') || '[]'); } catch (e) {}
+const ezKaydet = () => localStorage.setItem('ezberler', JSON.stringify(ezberler));
+
+$('ezberArti').onclick = () => $('ekleForm').classList.toggle('acik');
+['ezBas', 'ezBit'].forEach(id => $(id).addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, ''); }));
+
+$('ezEkle').onclick = () => {
+  const no = Number($('ezSure').value), bas = Number($('ezBas').value), bit = Number($('ezBit').value), hata = $('ekleHata');
+  if (!bas || !bit) { hata.textContent = 'Başlangıç ve bitiş ayetini yaz.'; return; }
+  if (bas > bit) { hata.textContent = 'Başlangıç, bitişten büyük olamaz.'; return; }
+  if (bit > ayetSayisi(no)) { hata.textContent = turkAd(no) + ' suresinde ' + ayetSayisi(no) + ' ayet var.'; return; }
+  hata.textContent = '';
+  ezberler.push({ id: Date.now(), no, bas, bit });
+  ezKaydet();
+  $('ezBas').value = ''; $('ezBit').value = '';
+  $('ekleForm').classList.remove('acik');
+  ezberCiz();
+};
+
+const ezAyetler = {};
+async function ezAyetleriGetir(no) {
+  if (ezAyetler[no]) return ezAyetler[no];
+  const r = await fetch('https://api.alquran.cloud/v1/surah/' + no + '/' + OKUYUCU);
+  return ezAyetler[no] = (await r.json()).data.ayahs.map(a => a.audio);
+}
+
+function ezSesCal(e) {
+  if (!cal || cal.tip !== 'ezber' || cal.id !== e.id) return;
+  player.defaultPlaybackRate = player.playbackRate = HIZLAR[hizIdx];
+  player.src = cal.liste[cal.i];
+  player.play().catch(() => { durum.textContent = 'Ses açılamadı, internetini kontrol et'; });
+}
+
+async function ezBaslat(e) {
+  tekrarNo = null;
+  document.querySelectorAll('.tekrarBtn').forEach(b => b.classList.remove('koyu'));
+  try {
+    const tum = await ezAyetleriGetir(e.no);
+    cal = { tip: 'ezber', id: e.id, no: e.no, i: 0, liste: tum.slice(e.bas - 1, e.bit) };
+  } catch (x) { $('ezDurum').textContent = 'Ses açılamadı, internetini kontrol et'; return; }
+  $('ezDurum').textContent = turkAd(e.no) + ' suresi okunuyor';
+  ezSesCal(e);
+}
+
+const ezDurdur = () => { if (cal && cal.tip === 'ezber') { player.pause(); $('ezDurum').textContent = 'Durduruldu'; } };
+const ezDevam = e => { if (cal && cal.tip === 'ezber') { player.play(); $('ezDurum').textContent = turkAd(cal.no) + ' suresi okunuyor'; } };
+
+player.addEventListener('ended', () => {
+  if (!cal || cal.tip !== 'ezber') return;
+  cal.i++;
+  if (cal.i < cal.liste.length) { player.src = cal.liste[cal.i]; player.play(); return; }
+  if (cal.tekrar) { cal.i = 0; player.src = cal.liste[0]; player.play(); return; }
+  $('ezDurum').textContent = 'Bitti'; cal = null;
+  document.querySelectorAll('.ezTekrarBtn').forEach(b => b.classList.remove('koyu'));
+});
+
+function ezTekrarla(e, btn) {
+  if (cal && cal.tip === 'ezber' && cal.id === e.id && cal.tekrar) {
+    cal.tekrar = false; btn.classList.remove('koyu'); return;
+  }
+  document.querySelectorAll('.ezTekrarBtn').forEach(b => b.classList.remove('koyu'));
+  const bitti = () => { if (cal) cal.tekrar = true; btn.classList.add('koyu'); };
+  if (cal && cal.tip === 'ezber' && cal.id === e.id && !player.paused) bitti();
+  else ezBaslat(e).then(bitti);
+}
+
+function ezberCiz() {
+  const liste = $('ezberListe');
+  liste.innerHTML = '';
+  if (!$('ezDurum')) { const d = kutuYap('durum', ''); d.id = 'ezDurum'; liste.before(d); }
+  ezberler.forEach(e => {
+    const k = document.createElement('div');
+    k.className = 'sure';
+    k.innerHTML = '<div class="sure-head"><b></b> <small></small> <small class="aralik"></small><div class="acts"></div></div>';
+    k.querySelector('b').textContent = turkAd(e.no);
+    k.querySelectorAll('small')[0].textContent = e.no + '. sure';
+    k.querySelectorAll('small')[1].textContent = e.bas + '-' + e.bit;
+    const acts = k.querySelector('.acts');
+    const dugme = (yazi, is, sinif) => { const b = document.createElement('button'); b.textContent = yazi; if (sinif) b.className = sinif; b.onclick = () => is(b); acts.appendChild(b); };
+    dugme('Başlat', () => ezBaslat(e));
+    dugme('Durdur', ezDurdur);
+    dugme('Devam', () => ezDevam(e));
+    dugme('Tekrarla', b => ezTekrarla(e, b), 'ezTekrarBtn');
+    dugme(HIZLAR[hizIdx] + 'x', () => hiz(), 'hizBtn');
+    const sil = document.createElement('button');
+    sil.textContent = '×'; sil.title = 'Sil';
+    sil.onclick = () => { ezberler = ezberler.filter(x => x.id !== e.id); ezKaydet(); ezberCiz(); };
+    acts.appendChild(sil);
+    liste.appendChild(k);
+  });
+}
+
+tumSureleriYukle();
 </script>
 </body>
 </html>
