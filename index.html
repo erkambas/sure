@@ -48,6 +48,12 @@ button.koyu { background: #555; color: #fff; border-color: #555; }
 .ekleForm button { white-space: nowrap; }
 .ekleHata { color: #c0392b; font-size: 13px; margin-top: 6px; min-height: 16px; }
 .sure-head small.aralik { margin-left: 4px; }
+.kaydirSar { position: relative; margin-bottom: 10px; overflow: hidden; border-radius: 14px; }
+.kaydirSar .sure { margin-bottom: 0; background: #fff; position: relative; z-index: 1; transition: transform .2s; }
+.kaydirSar .sure.kaydi { transform: translateX(-70px); }
+.copBtn { position: absolute; right: 0; top: 0; bottom: 0; width: 64px; padding: 0; border-radius: 12px; border: none; background: #d63031; display: flex; align-items: center; justify-content: center; }
+.ezAyetler { display: none; padding: 4px 14px 14px; border-top: 1px solid #eee; }
+.sure.open .ezAyetler { display: block; }
 </style>
 </head>
 <body>
@@ -99,6 +105,7 @@ document.getElementById('perde').onclick = () => document.body.classList.remove(
   </div>
   <div class="ekleHata" id="ekleHata"></div>
 </div>
+<div class="durum" id="ezDurum"></div>
 <div id="ezberListe"></div>
 </div>
 
@@ -314,23 +321,16 @@ SURELER.forEach(([no, ad], n) => {
   };
   $('liste').appendChild(k);
 });
-// ---- 114 sure listesi (api.alquran.cloud'dan) ----
-let TUM = [];
-const ayetSayisi = no => { const t = TUM.find(x => x.number === no); return t ? t.numberOfAyahs : 999; };
-const turkAd = no => { const t = SURELER.find(x => x[0] === no); return t ? t[1] : (TUM.find(x => x.number === no) || {}).englishName || ('Sure ' + no); };
+// ---- 114 sure listesi (dosyaya gömülü, internet gerekmez) ----
+const TUM = [['Fâtiha',7],['Bakara',286],['Âl-i İmrân',200],['Nisâ',176],['Mâide',120],['En\'âm',165],['A\'râf',206],['Enfâl',75],['Tevbe',129],['Yûnus',109],['Hûd',123],['Yûsuf',111],['Ra\'d',43],['İbrâhîm',52],['Hicr',99],['Nahl',128],['İsrâ',111],['Kehf',110],['Meryem',98],['Tâhâ',135],['Enbiyâ',112],['Hac',78],['Mü\'minûn',118],['Nûr',64],['Furkân',77],['Şuarâ',227],['Neml',93],['Kasas',88],['Ankebût',69],['Rûm',60],['Lokmân',34],['Secde',30],['Ahzâb',73],['Sebe\'',54],['Fâtır',45],['Yâsîn',83],['Sâffât',182],['Sâd',88],['Zümer',75],['Mü\'min',85],['Fussilet',54],['Şûrâ',53],['Zuhruf',89],['Duhân',59],['Câsiye',37],['Ahkâf',35],['Muhammed',38],['Fetih',29],['Hucurât',18],['Kâf',45],['Zâriyât',60],['Tûr',49],['Necm',62],['Kamer',55],['Rahmân',78],['Vâkıa',96],['Hadîd',29],['Mücâdele',22],['Haşr',24],['Mümtehine',13],['Saff',14],['Cuma',11],['Münâfikûn',11],['Teğâbün',18],['Talâk',12],['Tahrîm',12],['Mülk',30],['Kalem',52],['Hâkka',52],['Meâric',44],['Nûh',28],['Cin',28],['Müzzemmil',20],['Müddessir',56],['Kıyâme',40],['İnsan',31],['Mürselât',50],['Nebe\'',40],['Nâziât',46],['Abese',42],['Tekvîr',29],['İnfitâr',19],['Mutaffifîn',36],['İnşikâk',25],['Bürûc',22],['Târık',17],['A\'lâ',19],['Gâşiye',26],['Fecr',30],['Beled',20],['Şems',15],['Leyl',21],['Duhâ',11],['İnşirah',8],['Tîn',8],['Alak',19],['Kadir',5],['Beyyine',8],['Zilzâl',8],['Âdiyât',11],['Kâria',11],['Tekâsür',8],['Asr',3],['Hümeze',9],['Fil',5],['Kureyş',4],['Mâûn',7],['Kevser',3],['Kâfirûn',6],['Nasr',3],['Tebbet',5],['İhlâs',4],['Felak',5],['Nâs',6]].map((t, i) => ({ number: i + 1, name: t[0], numberOfAyahs: t[1] }));
+const ayetSayisi = no => TUM[no - 1].numberOfAyahs;
+const turkAd = no => TUM[no - 1].name;
 
-async function tumSureleriYukle() {
-  try {
-    const r = await fetch('https://api.alquran.cloud/v1/surah');
-    TUM = (await r.json()).data;
-  } catch (e) { TUM = []; }
+function tumSureleriYukle() {
   const sel = $('ezSure');
   sel.innerHTML = '';
-  if (!TUM.length) {
-    for (let n = 1; n <= 114; n++) sel.add(new Option(n + '. sure', n));
-    return;
-  }
-  TUM.forEach(t => sel.add(new Option(t.number + '. ' + turkAd(t.number), t.number)));
+  TUM.forEach(t => sel.add(new Option(t.number + '. ' + t.name, t.number)));
+  ezPlaceholder();
 }
 
 // ---- Sayfa geçişi ----
@@ -358,7 +358,13 @@ let ezberler = [];
 try { ezberler = JSON.parse(localStorage.getItem('ezberler') || '[]'); } catch (e) {}
 const ezKaydet = () => localStorage.setItem('ezberler', JSON.stringify(ezberler));
 
-$('ezberArti').onclick = () => $('ekleForm').classList.toggle('acik');
+function ezPlaceholder() {
+  const no = Number($('ezSure').value);
+  $('ezBas').placeholder = '1';
+  $('ezBit').placeholder = String(ayetSayisi(no));
+}
+$('ezSure').addEventListener('change', ezPlaceholder);
+$('ezberArti').onclick = () => { $('ekleForm').classList.toggle('acik'); ezPlaceholder(); };
 ['ezBas', 'ezBit'].forEach(id => $(id).addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, ''); }));
 
 $('ezEkle').onclick = () => {
@@ -366,6 +372,7 @@ $('ezEkle').onclick = () => {
   if (!bas || !bit) { hata.textContent = 'Başlangıç ve bitiş ayetini yaz.'; return; }
   if (bas > bit) { hata.textContent = 'Başlangıç, bitişten büyük olamaz.'; return; }
   if (bit > ayetSayisi(no)) { hata.textContent = turkAd(no) + ' suresinde ' + ayetSayisi(no) + ' ayet var.'; return; }
+  if (bit - bas + 1 > 20) { hata.textContent = 'En fazla 20 ayet ekleyebilirsin.'; return; }
   hata.textContent = '';
   ezberler.push({ id: Date.now(), no, bas, bit });
   ezKaydet();
@@ -374,11 +381,9 @@ $('ezEkle').onclick = () => {
   ezberCiz();
 };
 
-const ezAyetler = {};
 async function ezAyetleriGetir(no) {
-  if (ezAyetler[no]) return ezAyetler[no];
-  const r = await fetch('https://api.alquran.cloud/v1/surah/' + no + '/' + OKUYUCU);
-  return ezAyetler[no] = (await r.json()).data.ayahs.map(a => a.audio);
+  const ayetler = await sureYukle(no);
+  return ayetler.map(a => a.ses);
 }
 
 function ezSesCal(e) {
@@ -395,6 +400,7 @@ async function ezBaslat(e) {
     const tum = await ezAyetleriGetir(e.no);
     cal = { tip: 'ezber', id: e.id, no: e.no, i: 0, liste: tum.slice(e.bas - 1, e.bit) };
   } catch (x) { $('ezDurum').textContent = 'Ses açılamadı, internetini kontrol et'; return; }
+  if (!cal.liste.length) { $('ezDurum').textContent = 'Bu aralıkta ayet bulunamadı'; cal = null; return; }
   $('ezDurum').textContent = turkAd(e.no) + ' suresi okunuyor';
   ezSesCal(e);
 }
@@ -421,29 +427,63 @@ function ezTekrarla(e, btn) {
   else ezBaslat(e).then(bitti);
 }
 
+async function ezAyetleriYaz(e, hedef) {
+  if (hedef.dataset.dolu) return;
+  hedef.textContent = 'Yükleniyor…';
+  try {
+    const ayetler = await sureYukle(e.no);
+    hedef.textContent = '';
+    ayetler.slice(e.bas - 1, e.bit).forEach((a, j) => {
+      const i = e.bas - 1 + j;
+      const d = kutuYap('ayet', '');
+      d.append(kutuYap('ar', a.ar), kutuYap('tr', a.meal));
+      hedef.appendChild(d);
+      kelimeler(e.no).then(v => renkliYaz(d, v[i])).catch(() => {});
+    });
+    hedef.dataset.dolu = '1';
+  } catch (x) {
+    hedef.textContent = 'Yüklenemedi, internetini kontrol et.';
+  }
+}
+
 function ezberCiz() {
   const liste = $('ezberListe');
   liste.innerHTML = '';
-  if (!$('ezDurum')) { const d = kutuYap('durum', ''); d.id = 'ezDurum'; liste.before(d); }
   ezberler.forEach(e => {
     const k = document.createElement('div');
     k.className = 'sure';
-    k.innerHTML = '<div class="sure-head"><b></b> <small></small> <small class="aralik"></small><div class="acts"></div></div>';
+    k.innerHTML = '<div class="sure-head"><b></b> <small></small> <small class="aralik"></small><div class="acts"></div></div><div class="ezAyetler"></div>';
+    k.querySelector('.sure-head').onclick = () => { k.classList.toggle('open'); if (k.classList.contains('open')) ezAyetleriYaz(e, k.querySelector('.ezAyetler')); };
     k.querySelector('b').textContent = turkAd(e.no);
     k.querySelectorAll('small')[0].textContent = e.no + '. sure';
     k.querySelectorAll('small')[1].textContent = e.bas + '-' + e.bit;
     const acts = k.querySelector('.acts');
-    const dugme = (yazi, is, sinif) => { const b = document.createElement('button'); b.textContent = yazi; if (sinif) b.className = sinif; b.onclick = () => is(b); acts.appendChild(b); };
+    const dugme = (yazi, is, sinif) => { const b = document.createElement('button'); b.textContent = yazi; if (sinif) b.className = sinif; b.onclick = ev => { ev.stopPropagation(); is(b); }; acts.appendChild(b); };
     dugme('Başlat', () => ezBaslat(e));
     dugme('Durdur', ezDurdur);
     dugme('Devam', () => ezDevam(e));
     dugme('Tekrarla', b => ezTekrarla(e, b), 'ezTekrarBtn');
     dugme(HIZLAR[hizIdx] + 'x', () => hiz(), 'hizBtn');
-    const sil = document.createElement('button');
-    sil.textContent = '×'; sil.title = 'Sil';
-    sil.onclick = () => { ezberler = ezberler.filter(x => x.id !== e.id); ezKaydet(); ezberCiz(); };
-    acts.appendChild(sil);
-    liste.appendChild(k);
+    const sar = document.createElement('div');
+    sar.className = 'kaydirSar';
+    const cop = document.createElement('button');
+    cop.className = 'copBtn';
+    cop.setAttribute('aria-label', 'Sil');
+    cop.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/></svg>';
+    cop.onclick = () => { ezberler = ezberler.filter(x => x.id !== e.id); ezKaydet(); ezberCiz(); };
+    k.classList.add('kaydirKart');
+    sar.append(cop, k);
+    // sola kaydırma
+    let x0 = null, y0 = 0, acik = false;
+    k.addEventListener('touchstart', t => { x0 = t.touches[0].clientX; y0 = t.touches[0].clientY; }, { passive: true });
+    k.addEventListener('touchend', t => {
+      if (x0 === null) return;
+      const dx = t.changedTouches[0].clientX - x0, dy = Math.abs(t.changedTouches[0].clientY - y0);
+      if (dy < 40 && dx < -50) { document.querySelectorAll('.kaydirKart.kaydi').forEach(o => o.classList.remove('kaydi')); k.classList.add('kaydi'); acik = true; }
+      else if (dy < 40 && dx > 50) { k.classList.remove('kaydi'); acik = false; }
+      x0 = null;
+    }, { passive: true });
+    liste.appendChild(sar);
   });
 }
 
