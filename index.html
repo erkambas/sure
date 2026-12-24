@@ -25,7 +25,7 @@
 </style>
 </head>
 <body>
-<header>بِسْمِ ٱللَّٰهِ</header>
+<header>بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</header>
 
 <div class="opts">
   <label>Ayet tekrarı:
@@ -72,3 +72,115 @@ async function onbellektenAl(url) {
   if ('caches' in window) {
     const c = await caches.open('sesler');
     const hit = await c.match(url);
+    if (hit) return URL.createObjectURL(await hit.blob());
+  }
+  return url;
+}
+ async function ayetCal(sureNo, i, kalanTekrar) {
+  const ayetler = await sureYukle(sureNo);
+  if (i >= ayetler.length) {
+    cal = null;
+    if (document.getElementById('otoSonraki').checked) {
+      const idx = SURELER.findIndex(s => s[0] === sureNo);
+      if (idx >= 0 && idx < SURELER.length - 1) return sureCal(SURELER[idx + 1][0]);
+    }
+    durum.textContent = 'Bitti';
+    return;
+  }
+  cal = { sureNo, i, kalanTekrar };
+  document.querySelectorAll('.ayet.calan').forEach(e => e.classList.remove('calan'));
+  const el = document.getElementById('a-' + sureNo + '-' + i);
+  if (el) { el.classList.add('calan'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  durum.textContent = SURELER.find(s => s[0] === sureNo)[1] + ', ayet ' + (i + 1) + ', kalan tekrar ' + kalanTekrar;
+  player.src = await onbellektenAl(ayetSesi(ayetler[i]));
+  player.play();
+}
+
+player.addEventListener('ended', () => {
+  if (!cal) return;
+  if (cal.kalanTekrar > 1) ayetCal(cal.sureNo, cal.i, cal.kalanTekrar - 1);
+  else ayetCal(cal.sureNo, cal.i + 1, parseInt(document.getElementById('tekrar').value));
+});
+
+function sureCal(no) {
+  acKapa(no, true);
+  return ayetCal(no, 0, parseInt(document.getElementById('tekrar').value));
+}
+
+function tekAyetCal(no, i) {
+  const n = parseInt(document.getElementById('tekrar').value);
+  let kalan = n;
+  const oyna = async () => {
+    const ayetler = await sureYukle(no);
+    cal = null;
+    player.src = await onbellektenAl(ayetSesi(ayetler[i]));
+    player.onended = () => { kalan--; if (kalan > 0) { player.currentTime = 0; player.play(); } else { player.onended = null; } };
+    player.play();
+  };
+  oyna();
+}
+
+async function indir(no, dugme) {
+  dugme.disabled = true;
+  try {
+    const ayetler = await sureYukle(no);
+    const c = await caches.open('sesler');
+    for (let k = 0; k < ayetler.length; k++) {
+      dugme.textContent = (k + 1) + '/' + ayetler.length;
+      const u = ayetSesi(ayetler[k]);
+      if (!(await c.match(u))) await c.add(u);
+    }
+    dugme.textContent = 'İndirildi ✓';
+  } catch (e) {
+    dugme.textContent = 'Hata, tekrar dene';
+    dugme.disabled = false;
+  }
+}
+
+function acKapa(no, ac) {
+  const kutu = document.getElementById('s-' + no);
+  if (ac === true) kutu.classList.add('open'); else kutu.classList.toggle('open');
+  if (kutu.classList.contains('open') && !kutu.dataset.dolu) ayetleriCiz(no);
+}
+
+async function ayetleriCiz(no) {
+  const kutu = document.getElementById('s-' + no);
+  const hedef = kutu.querySelector('.ayetler');
+  hedef.textContent = 'Yükleniyor…';
+  try {
+    const ayetler = await sureYukle(no);
+    hedef.innerHTML = '';
+    ayetler.forEach((a, i) => {
+      const d = document.createElement('div');
+      d.className = 'ayet';
+      d.id = 'a-' + no + '-' + i;
+      d.innerHTML = '<div class="ar">' + a.text + '</div>';
+      const b = document.createElement('button');
+      b.textContent = 'Bu ayeti çal';
+      b.onclick = () => tekAyetCal(no, i);
+      d.appendChild(b);
+      hedef.appendChild(d);
+    });
+    kutu.dataset.dolu = '1';
+  } catch (e) {
+    hedef.textContent = 'Yüklenemedi, internetini kontrol et.';
+  }
+}
+
+SURELER.forEach(([no, ad], n) => {
+  const k = document.createElement('div');
+  k.className = 'sure';
+  k.id = 's-' + no;
+  k.innerHTML = '<div class="sure-head"><div><b>' + (n + 1) + '. ' + ad + '</b> <small>' + no + '. sure</small></div><div class="acts"></div></div><div class="ayetler"></div>';
+  const acts = k.querySelector('.acts');
+  const cb = document.createElement('button'); cb.textContent = '▶ Çal';
+  cb.onclick = e => { e.stopPropagation(); sureCal(no); };
+  const ib = document.createElement('button'); ib.textContent = 'İndir';
+  ib.onclick = e => { e.stopPropagation(); indir(no, ib); };
+  acts.append(cb, ib);
+  k.querySelector('.sure-head').onclick = () => acKapa(no);
+  liste.appendChild(k);
+});
+</script>
+</body>
+</html>
