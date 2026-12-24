@@ -101,7 +101,7 @@ async function sureYukle(no) {
 function sureSesiUrl(no) {
   return 'https://cdn.islamic.network/quran/audio-surah/128/' + OKUYUCU + '/' + no + '.mp3';
 }
-function sonrakiSure(no) {
+ function sonrakiSure(no) {
   const idx = SURELER.findIndex(s => s[0] === no);
   return (idx >= 0 && idx < SURELER.length - 1) ? SURELER[idx + 1][0] : null;
 }
@@ -230,4 +230,33 @@ async function ayetleriCiz(no) {
       const d = ayetKutusu(no, i, a.ar, a.meal, '');
       const b = document.createElement('button');
       b.textContent = 'Bu ayeti çal';
-      b.onclick = 
+      b.onclick = () => tekAyetCal(no, i);
+      d.appendChild(b);
+      hedef.appendChild(d);
+    });
+    kutu.dataset.dolu = '1';
+  } catch (e) {
+    hedef.textContent = 'Yüklenemedi, internetini kontrol et.';
+  }
+}
+
+SURELER.forEach(([no, ad], n) => {
+  const k = document.createElement('div');
+  k.className = 'sure';
+  k.id = 's-' + no;
+  k.innerHTML = '<div class="sure-head"><div><b>' + (n + 1) + '. ' + ad + '</b> <small>' + no + '. sure</small></div><div class="acts"></div></div><div class="ayetler"></div>';
+  const acts = k.querySelector('.acts');
+  const cb = document.createElement('button'); cb.textContent = '▶ Çal';
+  cb.onclick = e => { e.stopPropagation(); sureCal(no); };
+  const db = document.createElement('button'); db.textContent = '⏸ Durdur';
+  db.onclick = e => { e.stopPropagation(); durdur(); };
+  const tb = document.createElement('button'); tb.textContent = '🔁 Tekrarla';
+  tb.className = 'tekrarBtn acik'; tb.dataset.no = no;
+  tb.onclick = e => { e.stopPropagation(); tekrarla(no); };
+  acts.append(cb, db, tb);
+  k.querySelector('.sure-head').onclick = () => acKapa(no);
+  liste.appendChild(k);
+});
+</script>
+</body>
+</html>
