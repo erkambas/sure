@@ -47,6 +47,15 @@ button.koyu { background: #555; color: #fff; border-color: #555; }
 .ekleForm input { width: 64px; font-size: 15px; padding: 8px; border: 1px solid #ccc; border-radius: 10px; text-align: center; }
 .ekleForm button { white-space: nowrap; }
 .ekleHata { color: #c0392b; font-size: 13px; margin-top: 6px; min-height: 16px; }
+.yildizBtn { position: absolute; left: 0; top: 0; bottom: 0; width: 64px; padding: 0; border-radius: 12px; border: none; background: #f2c200; color: #fff; font-size: 26px; }
+.kaydirSar .sure.kaydiSag { transform: translateX(70px); }
+.yildiz { color: #f2c200; }
+#onay { display: none; position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.4); align-items: center; justify-content: center; padding: 24px; }
+#onay.acik { display: flex; }
+#onay > div { background: #fff; border-radius: 16px; padding: 20px; width: 100%; max-width: 320px; text-align: center; }
+#onay p { margin: 0 0 16px; }
+#onay button { width: 45%; margin: 0 2%; }
+#onayEvet { background: #d63031; border-color: #d63031; color: #fff; }
 .sure-head small.aralik { margin-left: 4px; }
 .kaydirSar { position: relative; margin-bottom: 10px; overflow: hidden; border-radius: 14px; }
 .kaydirSar .sure { margin-bottom: 0; background: #fff; position: relative; z-index: 1; transition: transform .2s; }
@@ -124,6 +133,7 @@ document.getElementById('perde').onclick = () => document.body.classList.remove(
 <div class="ayarlar"><h2>Ayarlar</h2>Yakında.</div>
 </div>
 
+<div id="onay"><div><p><b>Ne çabuk ezberledin. Yoksa ezberlemedin mi?</b><br><br>Silmek istediğinize emin misiniz?</p><button id="onayEvet">Evet</button><button id="onayHayir">Hayır</button></div></div>
 <audio id="player"></audio>
 <script>
 const OKUYUCU = 'ar.alafasy';
@@ -212,6 +222,7 @@ player.addEventListener('ended', () => {
     else { temizle(); cal = null; }
     return;
   }
+  if (cal.tip !== 'sure') return; // ezber kendi bitişini yönetir
   if (tekrarNo === cal.no) { player.currentTime = 0; player.play(); return; }
   const i = SURELER.findIndex(s => s[0] === cal.no);
   if (i < SURELER.length - 1) sureCal(SURELER[i + 1][0]);
@@ -446,15 +457,26 @@ async function ezAyetleriYaz(e, hedef) {
   }
 }
 
+function ezSil(e) {
+  if (cal && cal.tip === 'ezber' && cal.id === e.id) { player.pause(); cal = null; $('ezDurum').textContent = ''; }
+  ezberler = ezberler.filter(x => x.id !== e.id); ezKaydet(); ezberCiz();
+}
+
+let onayIs = null;
+function onaySor(is) { onayIs = is; $('onay').classList.add('acik'); }
+$('onayEvet').onclick = () => { $('onay').classList.remove('acik'); if (onayIs) onayIs(); onayIs = null; };
+$('onayHayir').onclick = () => { $('onay').classList.remove('acik'); onayIs = null; ezberCiz(); };
+
 function ezberCiz() {
   const liste = $('ezberListe');
   liste.innerHTML = '';
-  ezberler.forEach(e => {
+  [...ezberler].sort((a, b) => !!b.yildiz - !!a.yildiz).forEach(e => {
     const k = document.createElement('div');
     k.className = 'sure';
     k.innerHTML = '<div class="sure-head"><b></b> <small></small> <small class="aralik"></small><div class="acts"></div></div><div class="ezAyetler"></div>';
     k.querySelector('.sure-head').onclick = () => { k.classList.toggle('open'); if (k.classList.contains('open')) ezAyetleriYaz(e, k.querySelector('.ezAyetler')); };
     k.querySelector('b').textContent = turkAd(e.no);
+    if (e.yildiz) { const y = document.createElement('span'); y.className = 'yildiz'; y.textContent = '★ '; k.querySelector('b').prepend(y); }
     k.querySelectorAll('small')[0].textContent = e.no + '. sure';
     k.querySelectorAll('small')[1].textContent = e.bas + '-' + e.bit;
     const acts = k.querySelector('.acts');
@@ -470,17 +492,26 @@ function ezberCiz() {
     cop.className = 'copBtn';
     cop.setAttribute('aria-label', 'Sil');
     cop.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/></svg>';
-    cop.onclick = () => { ezberler = ezberler.filter(x => x.id !== e.id); ezKaydet(); ezberCiz(); };
+    cop.onclick = () => { if (e.yildiz) onaySor(() => ezSil(e)); else ezSil(e); };
+    const yb = document.createElement('button');
+    yb.className = 'yildizBtn';
+    yb.setAttribute('aria-label', e.yildiz ? 'Yıldızı kaldır' : 'Yıldızla');
+    yb.textContent = e.yildiz ? '☆' : '★';
+    yb.onclick = () => { e.yildiz = !e.yildiz; ezKaydet(); ezberCiz(); };
     k.classList.add('kaydirKart');
-    sar.append(cop, k);
+    sar.append(yb, cop, k);
     // sola kaydırma
-    let x0 = null, y0 = 0, acik = false;
+    let x0 = null, y0 = 0;
     k.addEventListener('touchstart', t => { x0 = t.touches[0].clientX; y0 = t.touches[0].clientY; }, { passive: true });
     k.addEventListener('touchend', t => {
       if (x0 === null) return;
       const dx = t.changedTouches[0].clientX - x0, dy = Math.abs(t.changedTouches[0].clientY - y0);
-      if (dy < 40 && dx < -50) { document.querySelectorAll('.kaydirKart.kaydi').forEach(o => o.classList.remove('kaydi')); k.classList.add('kaydi'); acik = true; }
-      else if (dy < 40 && dx > 50) { k.classList.remove('kaydi'); acik = false; }
+      if (dy < 40 && Math.abs(dx) > 50) {
+        const sol = k.classList.contains('kaydi'), sag = k.classList.contains('kaydiSag');
+        document.querySelectorAll('.kaydirSar .sure').forEach(o => o.classList.remove('kaydi', 'kaydiSag'));
+        if (dx < 0 && !sag) k.classList.add('kaydi');
+        if (dx > 0 && !sol) k.classList.add('kaydiSag');
+      }
       x0 = null;
     }, { passive: true });
     liste.appendChild(sar);
